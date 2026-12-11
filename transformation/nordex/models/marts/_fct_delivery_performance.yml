@@ -2,7 +2,16 @@ version: 2
 
 models:
   - name: fct_delivery_performance
-    description: "Table de performance de livraison"
+    description: >
+      Table de performance de livraison. Grain : 1 ligne = 1 shipment.
+      Pour un taux de ponctualité, filtrer sur is_measurable_delivery
+      et exclure is_shipped_before_order (données incohérentes).
+    tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "actual_delivery_date >= ship_date"
+          config:
+            where: "actual_delivery_date is not null"
     columns:
       - name: shipment_id
         description: "Identifiant unique de l'expédition"
@@ -12,12 +21,26 @@ models:
       - name: delivery_status
         description: "Statut de livraison de l'expédition"
         tests:
+          - not_null
           - accepted_values:
               arguments:
                 values: ['on_time', 'in_transit', 'late', 'to_investigate']
+      - name: is_measurable_delivery
+        description: "TRUE si la livraison peut être qualifiée on_time / late"
+        tests:
+          - not_null
+      - name: is_on_time
+        description: "TRUE si livré à ou avant la date promise"
+      - name: is_late
+        description: "TRUE si livré après la date promise"
+      - name: is_shipped_before_order
+        description: "TRUE si ship_date < order_date (anomalie source)"
+        tests:
+          - not_null
       - name: carrier_id
         description: "Identifiant du transporteur"
         tests:
+          - not_null
           - relationships:
               arguments:
                 to: ref('dim_carrier')
@@ -32,6 +55,20 @@ models:
                 field: site_id
       - name: ship_date
         description: "Date d'expédition"
+        tests:
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
+      - name: promised_delivery_date
+        description: "Date de livraison promise"
+        tests:
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
+      - name: actual_delivery_date
+        description: "Date de livraison réelle (NULL si en transit ou à investiguer)"
         tests:
           - relationships:
               arguments:

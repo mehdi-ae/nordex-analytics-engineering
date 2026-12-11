@@ -1,0 +1,25 @@
+version: 2
+
+models:
+  - name: dim_carrier
+    description: "Dimension transporteur. Grain : 1 ligne = 1 transporteur."
+    columns:
+      - name: carrier_id
+        description: "Clé de la dimension"
+        tests:
+          - unique
+          - not_null
+      - name: carrier_name
+        description: "Nom normalisé (UPPER/TRIM), clé de jointure avec les shipments"
+        tests:
+          - unique
+          - not_null
+
+  - name: dim_site
+    description: "Dimension site (entrepôt). Grain : 1 ligne = 1 site."
+    columns:
+      - name: site_id
+        description: "Clé de la dimension"
+        tests:
+          - unique
+          - not_null

@@ -22,7 +22,7 @@ master_data  ->  orders  ->  warehouse  ->  transport  ->  finance
 One command, whole pipeline, reproducible (single seed per script):
 
 ```bash
-python python_generate.py
+python data_generation/orchestrator.py
 ```
 
 Or run any single stage on its own, as long as its inputs already exist:
@@ -36,7 +36,7 @@ Output lands in `./data/` (created automatically): 11 CSVs + `INJECTED_ISSUES.md
 
 ## Two rules that keep quality intact
 
-1. **Orchestrated order.** `python_generate.py` runs the stages in dependency
+1. **Orchestrated order.** `orchestrator.py` runs the stages in dependency
    order and stops if one fails. Coherence is not left to you remembering the order.
 2. **Typed join keys on read.** Every script that reads an upstream CSV pins the
    dtype of the *join keys* only (`order_id`, `sku`, `customer_id`, `site_id`), so

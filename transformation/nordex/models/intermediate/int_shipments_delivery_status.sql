@@ -1,28 +1,30 @@
 with source as (
     select *
     from {{ ref('int_shipments_enriched') }}
-), 
-delivery_status as (
-    select 
-        shipment_id, 
-        order_id, 
-        origin_site, 
-        dest_region, 
-        carrier_name, 
-        ship_date, 
-        promised_delivery_date, 
-        actual_delivery_date, 
-        weight_grams, 
-        freight_cost_eur, 
-        status,
-        case 
-            when status = 'DELIVERED' and actual_delivery_date is null then 'to_investigate'
+),
+
+with_status as (
+    select
+        *,
+        case
+            when is_delivered_without_date then 'to_investigate'
             when status = 'DELIVERED' and actual_delivery_date <= promised_delivery_date then 'on_time'
             when status = 'DELIVERED' and actual_delivery_date > promised_delivery_date then 'late'
             when status = 'IN_TRANSIT' then 'in_transit'
-            else 'unknown status' 
+            else 'unknown_status'
         end as delivery_status
     from source
+),
+
+delivery_flags as (
+    select
+        *,
+        -- A delivery is "measurable" when we can say on time vs late.
+        delivery_status in ('on_time', 'late') as is_measurable_delivery,
+        delivery_status = 'on_time' as is_on_time,
+        delivery_status = 'late' as is_late
+    from with_status
 )
+
 select *
-from delivery_status
+from delivery_flags
