@@ -1,8 +1,18 @@
 with bounds as (
 
+    -- Cover every date the fact can point to, not only ship_date:
+    -- promised / actual delivery dates can fall after the last ship date.
     select
-        min(ship_date) as start_date,
-        max(ship_date) as end_date
+        least(
+            min(ship_date),
+            min(promised_delivery_date),
+            min(actual_delivery_date)
+        ) as start_date,
+        greatest(
+            max(ship_date),
+            max(promised_delivery_date),
+            max(actual_delivery_date)
+        ) as end_date
     from {{ ref('stg_shipments') }}
 
 ),
