@@ -1,0 +1,82 @@
+# dbt CI: on every pull request, build every model and run every test in a
+# throwaway BigQuery dataset, then delete it. A red check blocks a broken merge.
+name: dbt CI
+
+on:
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - "transformation/**"
+      - ".github/workflows/dbt_ci.yml"
+      - "requirements.txt"
+
+# A new push to the same PR cancels the run still in progress.
+concurrency:
+  group: dbt-ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  GCP_PROJECT: ae-supply-mehdi
+  BQ_LOCATION: europe-west9
+  # One dataset per PR, so parallel PRs never overwrite each other or dev.
+  CI_DATASET: dbt_ci_pr_${{ github.event.pull_request.number }}
+
+jobs:
+  dbt-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: transformation/nordex
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Install dbt
+        run: pip install -r ../../requirements.txt
+
+      # Service account key stored as the GitHub secret GCP_SA_KEY.
+      # Sets Application Default Credentials, which dbt's oauth method picks up.
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - name: Write dbt profile
+        run: |
+          mkdir -p ~/.dbt
+          cat > ~/.dbt/profiles.yml <<PROFILE
+          nordex:
+            target: ci
+            outputs:
+              ci:
+                type: bigquery
+                method: oauth
+                project: ${GCP_PROJECT}
+                dataset: ${CI_DATASET}
+                location: ${BQ_LOCATION}
+                threads: 4
+                job_execution_timeout_seconds: 600
+                job_retries: 1
+          PROFILE
+
+      - name: dbt deps
+        run: dbt deps
+
+      - name: dbt build (models + tests)
+        run: dbt build --target ci
+
+      - uses: google-github-actions/setup-gcloud@v2
+        if: always()
+
+      # Runs even when the build fails, so no CI dataset is left behind.
+      - name: Drop CI datasets
+        if: always()
+        run: |
+          for suffix in "" _staging _intermediate _marts; do
+            bq rm -r -f -d "${GCP_PROJECT}:${CI_DATASET}${suffix}" || true
+          done

@@ -8,7 +8,7 @@ in order and stops if one fails.
 
     master_data  ->  orders  ->  warehouse  ->  transport  ->  finance
 
-Run the whole pipeline reproducibly with one command:  python python_generate.py
+Run the whole pipeline reproducibly with one command:  python orchestrator.py
 (You can still run any single script on its own, as long as its inputs exist.)
 """
 from __future__ import annotations
