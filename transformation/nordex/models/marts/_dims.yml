@@ -23,3 +23,38 @@ models:
         tests:
           - unique
           - not_null
+
+  - name: dim_product
+    description: >
+      Dimension produit. Grain : 1 ligne = 1 SKU, plus une ligne 'UNKNOWN'
+      (unknown member) pour les lignes de commande dont le SKU n'existe pas au catalogue.
+    columns:
+      - name: sku
+        description: "Clé de la dimension"
+        tests:
+          - unique
+          - not_null
+      - name: category
+        description: "Catégorie produit ('Unknown' pour l'unknown member)"
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Electronics', 'Home', 'Apparel', 'Beauty', 'Sports', 'Toys', 'Books', 'Grocery', 'Unknown']
+      - name: is_unknown_member
+        description: "TRUE uniquement pour la ligne 'UNKNOWN'"
+        tests:
+          - not_null
+
+  - name: dim_customer
+    description: "Dimension client. Grain : 1 ligne = 1 client."
+    columns:
+      - name: customer_id
+        description: "Clé de la dimension"
+        tests:
+          - unique
+          - not_null
+      - name: region
+        description: "Région du client ('Unknown' si absente à la source, voir is_region_missing)"
+        tests:
+          - not_null
