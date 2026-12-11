@@ -1,0 +1,62 @@
+version: 2
+
+models:
+  - name: fct_order_lines
+    description: >
+      Faits de vente. Grain : 1 ligne = 1 ligne de commande (order_id, line_no).
+      revenue_eur = line_total_eur (source fiable). Les SKU absents du catalogue pointent
+      vers sku = 'UNKNOWN' (voir source_sku) ; leur COGS et leur marge sont NULL.
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: ['order_id', 'line_no']
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "revenue_eur > 0"
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "quantity_ordered > 0"
+    columns:
+      - name: order_line_key
+        description: "Clé de substitution (hash de order_id + line_no)"
+        tests:
+          - unique
+          - not_null
+      - name: order_date
+        description: "Date de commande"
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
+      - name: customer_id
+        description: "Client ayant passé la commande"
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customer')
+                field: customer_id
+      - name: sku
+        description: "Produit ('UNKNOWN' si le SKU source n'existe pas au catalogue)"
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_product')
+                field: sku
+      - name: source_sku
+        description: "SKU tel que reçu de la source, conservé pour l'audit"
+      - name: revenue_eur
+        description: "Chiffre d'affaires de la ligne (= line_total_eur source)"
+        tests:
+          - not_null
+      - name: cogs_eur
+        description: "Coût des marchandises : quantité x coût unitaire (NULL si SKU inconnu)"
+      - name: gross_margin_eur
+        description: "Marge brute : revenue_eur - cogs_eur (NULL si SKU inconnu)"
+      - name: is_orphan_sku
+        description: "TRUE si le SKU source est absent du catalogue"
+        tests:
+          - not_null
