@@ -1,0 +1,32 @@
+version: 2
+
+models:
+  - name: int_shipments_enriched
+    description: >
+      Shipments enrichis avec la commande : dest_region complétée depuis la commande,
+      et flag de règle métier (expédié avant la commande). Grain : 1 ligne = 1 shipment.
+    columns:
+      - name: shipment_id
+        description: "Identifiant unique du shipment. Testé ici pour détecter un fan-out de jointure."
+        tests:
+          - unique
+          - not_null
+      - name: dest_region_source
+        description: "Origine de dest_region : 'shipment', 'order' ou 'unknown'."
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['shipment', 'order', 'unknown']
+      - name: is_shipped_before_order
+        description: "TRUE si ship_date < order_date (incohérence physique)."
+        tests:
+          - not_null
+
+  - name: int_shipments_delivery_status
+    description: "Shipments avec leur statut de livraison calculé. Grain : 1 ligne = 1 shipment."
+    columns:
+      - name: shipment_id
+        description: "Identifiant unique du shipment."
+        tests:
+          - unique
+          - not_null

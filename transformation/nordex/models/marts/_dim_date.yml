@@ -2,7 +2,7 @@ version: 2
 
 models :
   - name: dim_date
-    description: "dimension calendaire - une ligne par jour, généré via dbt_utils.date_spine"
+    description: "Dimension calendaire - une ligne par jour, couvrant toutes les dates de stg_shipments (generate_date_array)."
     columns:
       - name: date_day 
         description: "Clé dimension, gain = un jour"
