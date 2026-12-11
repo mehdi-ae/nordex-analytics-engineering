@@ -1,19 +1,22 @@
-with bounds as (
+with all_dates as (
 
-    -- Cover every date the fact can point to, not only ship_date:
-    -- promised / actual delivery dates can fall after the last ship date.
+    -- Every date any fact points to. Add a source here when a new fact uses dim_date.
+    select order_date as d from {{ ref('stg_orders') }}
+    union all
+    select ship_date from {{ ref('stg_shipments') }}
+    union all
+    select promised_delivery_date from {{ ref('stg_shipments') }}
+    union all
+    select actual_delivery_date from {{ ref('stg_shipments') }}
+
+),
+
+bounds as (
+
     select
-        least(
-            min(ship_date),
-            min(promised_delivery_date),
-            min(actual_delivery_date)
-        ) as start_date,
-        greatest(
-            max(ship_date),
-            max(promised_delivery_date),
-            max(actual_delivery_date)
-        ) as end_date
-    from {{ ref('stg_shipments') }}
+        min(d) as start_date,
+        max(d) as end_date
+    from all_dates
 
 ),
 

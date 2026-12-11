@@ -15,3 +15,14 @@ models:
           - accepted_values:
               arguments:
                 values: ['Electronics', 'Home', 'Apparel', 'Beauty', 'Sports', 'Toys', 'Books', 'Grocery']
+      - name: weight_grams
+        description: "Poids en grammes, corrigé de la dérive d'unité (valeurs < 20 = kg, x1000)."
+        tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 20
+      - name: is_weight_corrected
+        description: "TRUE si le poids source était en kg et a été converti."
+        tests:
+          - not_null

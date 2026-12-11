@@ -30,3 +30,17 @@ models:
         tests:
           - unique
           - not_null
+
+  - name: int_order_lines_enriched
+    description: >
+      Lignes de commande enrichies avec la commande (date, client) et le produit (coûts).
+      Calcule revenu, remise, COGS et marge brute. Grain : 1 ligne = 1 ligne de commande.
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: ['order_id', 'line_no']
+    columns:
+      - name: order_date
+        description: "Date de commande (NULL = ligne sans commande parente)"
+        tests:
+          - not_null
